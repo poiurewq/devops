@@ -4,7 +4,7 @@
 
 ## The mode
 
-**Identity**: the run acts as the human who owns this machine's GitHub account, so every piece of its work traces to a responsible person. `TASKS whoami` prints the roster handle the current GitHub login holds — call it `<owner>`, and assign as `<owner>` explicitly (`--assignee <owner>`). If it errors (gh unreadable, or the login not on the roster), stop and report it: joining a board is a human step (`/<skill> init`), and an unattended run never registers a contributor. Run from the product directory or pass `--scope`.
+**Identity**: the run acts as the human who owns this machine's GitHub account, so every piece of its work traces to a responsible person. `TASKS whoami` prints the roster handle the current GitHub login holds — call it `<owner>`, and assign as `<owner>` explicitly (`--assignee <owner>`). If it errors (gh unreadable, or the login not on the roster), stop and report it: joining a board is a human step (`/<skill> init`), and an unattended run never registers a contributor. Run from the project directory or pass `--scope`.
 
 **Provenance**: which agent did the work is provenance, not identity. Every outcome record the run writes (SKILL.md *Running a task*) and every `Question:` it parks ends `(unattended, <model-id>)` — `(unattended, <model-id>, routine <name>)` when a routine's wake started it (`shared/routes/wake.md`) — so a reader can tell agent work from the owner's own.
 

@@ -1,14 +1,14 @@
 # /dev audit [area] — scan the code, file what it finds
 
-A health pass over the product's **code**, not the board: read what is there and file what should change. `/dev meta` presses the board; `/dev review` is the inbox of pending judgments. This is the one flow that opens the codebase looking for work nobody has filed yet.
+A health pass over the project's **code**, not the board: read what is there and file what should change. `/dev meta` presses the board; `/dev review` is the inbox of pending judgments. This is the one flow that opens the codebase looking for work nobody has filed yet.
 
 Findings are filed as `proposed` tasks. An audit never decides that work should happen — it puts the question on the board. Nothing here claims, branches, or ships: an audit run has no PR.
 
 ## Scope
 
-No argument = the whole product. `/dev audit <area>` = that area alone (a name from `TASKS area list`; anything else, ask which they meant).
+No argument = the whole project. `/dev audit <area>` = that area alone (a name from `TASKS area list`; anything else, ask which they meant).
 
-A **recurring audit task** carries its own scope and emphasis in its body — what this board cares about, what to skip. An empty body means the whole product with the defaults below. Before starting, find the one covering the scope you were asked for (`TASKS recur list`) and read its body (`TASKS show <id>`) — the list gives due dates, not emphasis.
+A **recurring audit task** carries its own scope and emphasis in its body — what this board cares about, what to skip. An empty body means the whole project with the defaults below. Before starting, find the one covering the scope you were asked for (`TASKS recur list`) and read its body (`TASKS show <id>`) — the list gives due dates, not emphasis.
 
 ## The pass
 

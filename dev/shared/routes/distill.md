@@ -1,6 +1,6 @@
 # /<skill> distill — turn the iteration's records into AGENTS.md
 
-`/<skill>` is the skill in use. A distill sitting reads what this iteration's tasks recorded — decisions, notes, run and shipped records, reasons for dropping work — and proposes what of it belongs in the product's `AGENTS.md` files as context or heuristics (SKILL.md *Ground rules*, vendor-neutral context and heuristics). It runs when the user chooses, and always before an iteration closes: `iteration-close` refuses while any `done` or `not-planned` task is in no `Distilled` line (`shared/routes/iteration.md`). Every item is the user's call, so an unattended run never distills.
+`/<skill>` is the skill in use. A distill sitting reads what this iteration's tasks recorded — decisions, notes, run and shipped records, reasons for dropping work — and proposes what of it belongs in the project's `AGENTS.md` files as context or heuristics (SKILL.md *Ground rules*, vendor-neutral context and heuristics). It runs when the user chooses, and always before an iteration closes: `iteration-close` refuses while any `done` or `not-planned` task is in no `Distilled` line (`shared/routes/iteration.md`). Every item is the user's call, so an unattended run never distills.
 
 ## 1. Open the sitting
 
@@ -8,7 +8,7 @@ A sitting is an ops task of its own, marked `distill: true`, run here — never 
 
 ## 2. Gather
 
-- **The AGENTS.md files**: every one under the product directory (nested ones included, `.dev/` skipped) and in each directory above it up to the repo root, gitignored ones included (`git check-ignore` says which). A `CLAUDE.md` symlinked to one is the same file.
+- **The AGENTS.md files**: every one under the project directory (nested ones included, `.dev/` skipped) and in each directory above it up to the repo root, gitignored ones included (`git check-ignore` says which). A `CLAUDE.md` symlinked to one is the same file.
 - **The records**: `TASKS list --json`, keeping the non-recurring `done` and `not-planned` tasks whose id is in no `Distilled (<date>): …` line on any task's body — the set the close gate checks — plus every recurring task with run records (recurring tasks are never marked distilled, so their records are read each sitting).
 
 Read the tasks in id order, each body top to bottom. A later `Decision:` overrides an earlier one, and an override is signal: the user changed their mind, which is often the most general lesson there.

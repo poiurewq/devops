@@ -28,6 +28,8 @@ Review waits until every member has shipped, then one reviewer takes the whole s
 
 A subagent's question arrives as its reply; the lead's answer continues it. The lead answers on its own only what is already settled — by the task body and its `Intent:` and `Decision:` lines, by a heuristic in an applicable `AGENTS.md` (SKILL.md *Ground rules*, heuristics: record it `Decision: … (heuristic: <short form>)` and list it as `decided`), or because it is a plain bug fix (a crash, a typo, a wrong path) nobody would discuss. Everything else goes to the user, gathered into one message where several are pending, and the user's answer goes back as given.
 
+**Going-idle notices.** A subagent's notice that it has gone idle, when it only repeats what its last reply said, gets no mention to the user — no line that it went idle, is waiting, or repeated itself. A notice that adds something new is handled like any other reply.
+
 **New requests in a reply.** When the user's reply also asks for changes beyond the questions it answers, the lead judges each one first. A small one within the task's scope (its body and last `Intent:`) goes to the subagent as given. A sizable one, or any beyond that scope, is new work: the lead reasons about its premise as `shared/routes/add.md` *Premise* says, gives its own take, and settles the shape with the user before relaying — beyond scope, that includes the user's choice to defer it as a new task (`/dev add`) or widen this one (`TASKS update <id> --append`, with a `Decision:` line). Only the settled shape goes to the subagent.
 
 **Never the lead's call:** a `go` on any wave that includes `TASKS ready` or `TASKS land`, any fork nothing above settles, and anything `routes/implement.md` or `routes/review.md` reserves for the user. Those wait for the user's own `go`.
@@ -44,7 +46,7 @@ A subagent's question arrives as its reply; the lead's answer continues it. The 
 
 For a task that makes major changes to a visual or interactive surface — a GUI or a terminal UI; the lead judges what counts — the user looks at the running build before any reviewer is spawned, since visual and affordance problems only a human eye catches are cheaper fixed in quick rounds than found in review. Several ids: the members that qualify go through it together, before the one reviewer.
 
-1. **Put the build in front of the user.** Where the lead can launch it (the app, the TUI, a page), it does, from the task's `product` dir — never the hub, which is integration (`TASKS diff <id>` prints where the task worktree is). Otherwise it boils the launch down to one command the user can paste. Then it asks for what they see, ending `Reply "go" once it looks right, or say what to change.`
+1. **Put the build in front of the user.** Where the lead can launch it (the app, the TUI, a page), it does, from the task's `project` dir — never the hub, which is integration (`TASKS diff <id>` prints where the task worktree is). Otherwise it boils the launch down to one command the user can paste. Then it asks for what they see, ending `Reply "go" once it looks right, or say what to change.`
 2. **Each round's feedback** is handled as *New requests in a reply* says, with the lead's own design take on each request as in `shared/routes/add.md` *Premise* — a better fix than the one asked for, or one already on the board, is said before relaying. The agreed requests go to the implementer — the same one if it can still be continued, otherwise a new `/dev implement <id>`, which resumes the draft — given as the user would give them, to build and re-ship.
 3. **Repeat** with the re-shipped build until the user is satisfied, then go on to the reviewer in *The sitting* step 3.
 
@@ -61,7 +63,7 @@ A sitting an attended routine's wake starts reaches the user as `shared/routes/w
 On top of `routes/review.md`'s set, in the lead's messages to the user:
 
 - **decided** — settled by a heuristic in an applicable `AGENTS.md`, cited in short form and already recorded; shown so the user can override.
-- **discuss** — the user's opt-in, never the lead's default: the lead talks that finding through with the reviewer (and the implementer, if the user asks) against the product's broader design — its `AGENTS.md`, neighbouring flows, decided rules — as a user would, then returns with one proposal for it.
+- **discuss** — the user's opt-in, never the lead's default: the lead talks that finding through with the reviewer (and the implementer, if the user asks) against the project's broader design — its `AGENTS.md`, neighbouring flows, decided rules — as a user would, then returns with one proposal for it.
 
 The key line must say `discuss` involves the other agents, so it cannot be read as `ask`:
 

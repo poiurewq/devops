@@ -5,7 +5,7 @@ description: Multi-contributor task board and dev workflow for a repo, or per-su
 
 # dev — coordinated development for humans and agents
 
-One task board per product (a repo, or a subdir of a monorepo), shared by every contributor — human or agent — across worktrees and machines. You are the interface: parse intent, run the script for all board state, apply judgment yourself. When the routing table names a `routes/*.md`, read that file and follow it — don't improvise the route.
+One task board per project (a repo, or a subdir of a monorepo), shared by every contributor — human or agent — across worktrees and machines. You are the interface: parse intent, run the script for all board state, apply judgment yourself. When the routing table names a `routes/*.md`, read that file and follow it — don't improvise the route.
 
 <!-- core: skill-paths -->
 

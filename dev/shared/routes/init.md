@@ -14,18 +14,18 @@ Every board needs all three; help the user with any that is missing before going
 
 ## Steps
 
-1. **Identity**: a handle is tied to one GitHub login, and one login holds one handle per board. The script reads the login — `DEVOPS_GITHUB_LOGIN` if set (cloud or CI), else the account `gh` is signed in as — and init refuses when it cannot read one, so fix that first (usually `gh auth login`): there is no handle without a login. Nothing is stored per checkout: whoever the login is on the roster is who you are. Skip if `TASKS whoami` already prints a handle for the target board and the user isn't asking to change it. In a monorepo, each product board has its own roster (same handle is fine — join each with init).
+1. **Identity**: a handle is tied to one GitHub login, and one login holds one handle per board. The script reads the login — `DEVOPS_GITHUB_LOGIN` if set (cloud or CI), else the account `gh` is signed in as — and init refuses when it cannot read one, so fix that first (usually `gh auth login`): there is no handle without a login. Nothing is stored per checkout: whoever the login is on the roster is who you are. Skip if `TASKS whoami` already prints a handle for the target board and the user isn't asking to change it. In a monorepo, each project board has its own roster (same handle is fine — join each with init).
    - **Existing board**: run `TASKS init` with no `--name` first. When the login is on the roster it joins as that handle — tell the user which handle they are; no prompt. When it says the login is not on the roster, ask which applies: **new** to this board → ask for a handle, offering the login as the suggestion (their own contributor name is fine; it stays distinct from the login), then `TASKS init --name <handle>`; **already a contributor** under another GitHub account → `gh auth switch` to that account and re-run init.
    - **New board**: ask for a handle the same way, login suggested.
    - Never suggest a name from the board's roster — those are other people. Init refuses a handle another login holds, or a second handle for this login; surface that error and ask again.
 
-2. **Scope** (monorepo support): if the repo hosts several products and the user wants a board for a subdir, confirm which one and pass `--scope <subdir>`. Default (no `--scope`) is the nearest board at or above cwd, else the repo root (create path only). Day-to-day commands require cwd under the product or `--scope`. Don't create scoped boards unprompted — one root board is the norm for a single-product repo.
+2. **Scope** (monorepo support): if the repo hosts several projects and the user wants a board for a subdir, confirm which one and pass `--scope <subdir>`. Default (no `--scope`) is the nearest board at or above cwd, else the repo root (create path only). Day-to-day commands require cwd under the project or `--scope`. Don't create scoped boards unprompted — one root board is the norm for a single-project repo.
 
 3. **Existing board** (`.tasks/board.yml` present for that scope): the step 1 init joins it — registering a new contributor, or recording the login on a handle registered before logins were kept. Then run *AGENTS.md pointers* (below) and offer the tour (step 7). Done.
 
 4. **New board**:
    - *Integration branch*: propose the current or default branch; if the repo already uses iteration branches, ask which. Pass `--integration` (and `--parent`, `--iteration N`, `--iteration-name`, `--iteration-started` when applicable — a parent branch only when the user asks for one, `shared/routes/iteration.md`).
-   - Run `TASKS init --name <handle> [--scope s] [--integration b] [--parent p] [--iteration N] [--iteration-name <name>] [--iteration-started YYYY-MM-DD]`. It also writes the gitignored `./board` viewer at the product root (keys: SKILL.md *State layout*).
+   - Run `TASKS init --name <handle> [--scope s] [--integration b] [--parent p] [--iteration N] [--iteration-name <name>] [--iteration-started YYYY-MM-DD]`. It also writes the gitignored `./board` viewer at the project root (keys: SKILL.md *State layout*).
    - *Areas* are the repo's to decide, not the skill's: they lock regions of code, so a repo with code gets them and one without gets none. **Code present** → first give the user this primer (verbatim or near):
 
      > Areas are coarse labels for regions of the codebase. Every code task gets tagged with the area(s) it will touch. They keep the board organized — but their real job is coordination: dev steers contributors away from working in the same area at the same time, which is what prevents merge conflicts. More areas enable more concurrent work; there is no fixed upper bound. The natural limiter is multi-area occupancy — propose as many stable areas as enable parallelization without typical tasks needing many areas at once (over-granularity → confusing multi-area tags).
@@ -42,7 +42,7 @@ Every board needs all three; help the user with any that is missing before going
 
 ## AGENTS.md pointers
 
-Runs on every init, joining or creating, so an agent opening this repo cold learns the board exists and where the skill comes from, and reaches for an existing flow instead of improvising one. Both pointers live in the product's own `AGENTS.md` (the `--scope` dir, else the repo root); a `CLAUDE.md` follows SKILL.md *Ground rules* (vendor-neutral context).
+Runs on every init, joining or creating, so an agent opening this repo cold learns the board exists and where the skill comes from, and reaches for an existing flow instead of improvising one. Both pointers live in the project's own `AGENTS.md` (the `--scope` dir, else the repo root); a `CLAUDE.md` follows SKILL.md *Ground rules* (vendor-neutral context).
 
 - **Custody line**: this repo's work is managed with devops (`/dev`, `/ops`; board in `.tasks/`), with https://github.com/poiurewq/devops for agents without the skill.
 - **Flows clause**: when no skill covers what the user asks, check `/ops flow list` for an existing flow and suggest `/ops run`-ing it.

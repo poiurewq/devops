@@ -2,16 +2,16 @@
 """Task-board CRUD for the `dev` skill.
 
 A repo can hold one board (at <root>/.tasks/) or several (a monorepo with
-<subdir>/.tasks/ per product). The script targets the nearest board at or
+<subdir>/.tasks/ per project). The script targets the nearest board at or
 above cwd, or an explicit --scope; there is no single-board fallback.
-Checkout-local state lives under the product root: <scope>/.dev/ (root board
+Checkout-local state lives under the project root: <scope>/.dev/ (root board
 → .dev/ at the primary clone root) — boards cache, board worktree,
 and task worktrees. Paths resolve via the hub (git-common-dir, or the worktree
 that already owns .dev/board), not a linked task worktree's toplevel.
 Each board lives ONLY on its integration branch. Mutations go through a
-hidden worktree at <product>/.dev/board on a private branch (_dev-board or
+hidden worktree at <project>/.dev/board on a private branch (_dev-board or
 _dev-board-<scope>), commit there, and push to the integration branch. When
-several product boards share one integration branch, push uses rebase/retry
+several project boards share one integration branch, push uses rebase/retry
 (policy A). Code branches never commit to .tasks/.
 
 Stdlib + git for board CRUD. Git/gh lifecycle helpers: `claim` (implement
@@ -73,7 +73,7 @@ FLOWS_DIR = ".flows"
 # agent, environment and routine registries (REGISTRIES); every category
 # shares one key namespace.
 CATALOG_DIR = ".catalog"
-# Local live viewer dropped by init at <product>/board. Not .dev/board —
+# Local live viewer dropped by init at <project>/board. Not .dev/board —
 # that path is the hidden board worktree.
 VIEWER_NAME = "board"
 # On-disk board schema. Bump when board.yml / task frontmatter / .tasks layout
@@ -269,7 +269,7 @@ def worktree_root(cwd=None):
 def repo_root():
     """Primary clone / hub worktree — not a linked task worktree.
 
-    Board mutator paths, product .dev/, and git worktree add must use this so
+    Board mutator paths, project .dev/, and git worktree add must use this so
     board commands work when cwd is inside a task worktree. Scope discovery
     still walks the *current* worktree (see find_scope / nearest_scope).
     """
@@ -307,7 +307,7 @@ def hub_from_board_worktrees(cwd=None):
 
     Used when git-common-dir is not <hub>/.git (bare repo, separate-git-dir).
     The board path is <hub>/.dev/board or <hub>/<scope>/.dev/board; the hub is
-    that product directory's git toplevel. Does not use worktree-list paths for
+    that project directory's git toplevel. Does not use worktree-list paths for
     the hub itself: a separate-git-dir clone lists the git dir, not the tree.
     Returns None before the first board worktree exists (init).
     """
@@ -319,9 +319,9 @@ def hub_from_board_worktrees(cwd=None):
     for t in list_worktrees(here):
         if not _is_board_worktree_path(t["path"]):
             continue
-        product = os.path.dirname(os.path.dirname(os.path.realpath(t["path"])))
+        project = os.path.dirname(os.path.dirname(os.path.realpath(t["path"])))
         try:
-            hub = worktree_root(cwd=product)
+            hub = worktree_root(cwd=project)
         except SystemExit:
             continue
         hubs.append(os.path.realpath(hub))
@@ -385,7 +385,7 @@ def shown_path(path):
     return os.path.normpath(path)
 
 
-def product_root(root, scope):
+def project_root(root, scope):
     """Directory that owns the board: git toplevel for scope '.', else
     <toplevel>/<scope>. `root` is the primary clone (repo_root)."""
     if scope in (".", ""):
@@ -394,8 +394,8 @@ def product_root(root, scope):
 
 
 def viewer_path(root, scope):
-    """Local live-viewer script: <product>/board."""
-    return os.path.join(product_root(root, scope), VIEWER_NAME)
+    """Local live-viewer script: <project>/board."""
+    return os.path.join(project_root(root, scope), VIEWER_NAME)
 
 
 def viewer_ignore_line(scope):
@@ -455,7 +455,7 @@ _EPHEMERAL_SKILL_PATH = re.compile(r"(^|/)\.dev/worktrees(/|$)")
 
 
 def skill_path_is_ephemeral(path):
-    """True if this copy of the skill lives under some product's
+    """True if this copy of the skill lives under some project's
     .dev/worktrees/ (a task worktree, deleted at land)."""
     return bool(_EPHEMERAL_SKILL_PATH.search(
         os.path.abspath(path).replace("\\", "/")))
@@ -506,7 +506,7 @@ def viewer_is_stock(text):
 
 
 def ensure_board_viewer(root, scope, force=False):
-    """Write <product>/board if missing or still a stock wrapper.
+    """Write <project>/board if missing or still a stock wrapper.
 
     Returns (path, wrote). Leaves a user-edited file and a directory alone;
     force overwrites an edited one (./board update). Never writes when this
@@ -539,8 +539,8 @@ def ensure_board_viewer(root, scope, force=False):
 
 
 def board_branch_name(scope):
-    """Private worktree branch for this product's board mutator. Distinct per
-    scope so multiple product boards can each hold a worktree in one clone."""
+    """Private worktree branch for this project's board mutator. Distinct per
+    scope so multiple project boards can each hold a worktree in one clone."""
     if scope in (".", ""):
         return "_dev-board"
     return "_dev-board-" + scope.replace("/", "-").replace("\\", "-")
@@ -553,16 +553,16 @@ def board_worktree_rel(scope):
     return os.path.join(scope, ".dev", "board")
 
 
-# ---------- local (per-product, per-checkout, gitignored) state ----------
+# ---------- local (per-project, per-checkout, gitignored) state ----------
 
 def dev_dir(root, scope):
-    d = os.path.join(product_root(root, scope), ".dev")
+    d = os.path.join(project_root(root, scope), ".dev")
     os.makedirs(d, exist_ok=True)
     return d
 
 
 def read_local(root, scope, name):
-    p = os.path.join(product_root(root, scope), ".dev", name)
+    p = os.path.join(project_root(root, scope), ".dev", name)
     if os.path.exists(p):
         with open(p) as f:
             return f.read().strip()
@@ -570,7 +570,7 @@ def read_local(root, scope, name):
 
 
 def read_cache(root, scope):
-    p = os.path.join(product_root(root, scope), ".dev", "boards.json")
+    p = os.path.join(project_root(root, scope), ".dev", "boards.json")
     if os.path.exists(p):
         with open(p) as f:
             try:
@@ -581,7 +581,7 @@ def read_cache(root, scope):
 
 
 def cached_board(root, scope):
-    """True if this product's boards.json names a branch for `scope`."""
+    """True if this project's boards.json names a branch for `scope`."""
     return bool(read_cache(root, scope).get(scope))
 
 
@@ -613,7 +613,7 @@ def discover_boards(root):
 
 def find_scope(root):
     """Board to target: --scope override, else nearest board at/above cwd.
-    No single-board fallback — cwd under the product or --scope is required.
+    No single-board fallback — cwd under the project or --scope is required.
 
     Walk the *current* worktree so a task worktree still resolves scope
     `dev` (not a path under .dev/worktrees/…). Board paths use primary
@@ -645,7 +645,7 @@ def find_scope(root):
 
 def nearest_scope(walk_root, primary=None):
     """Nearest board at or above cwd within walk_root: a checkout board.yml,
-    or — when `primary` (repo_root) is given — that product's boards.json
+    or — when `primary` (repo_root) is given — that project's boards.json
     cache at the matching path in the primary clone. The cache is what init
     leaves behind while the checkout has not pulled the new board yet, and
     reading it from primary lets a task worktree resolve the same way."""
@@ -668,7 +668,7 @@ def nearest_scope(walk_root, primary=None):
 
 
 def integration_branch(root, scope):
-    """From the checkout's board.yml for this scope, else the product cache."""
+    """From the checkout's board.yml for this scope, else the project cache."""
     p = os.path.join(root, tdir(scope), "board.yml")
     if os.path.exists(p):
         with open(p) as f:
@@ -711,7 +711,7 @@ def unpushed_board_commits(bw):
 
 
 def sync_board(root, scope, branch, owner=None):
-    """Bring the product board worktree up to date with the freshest board state.
+    """Bring the project board worktree up to date with the freshest board state.
 
     Queued commits belong to `owner` (the branch the board last resolved
     to; default `branch`) and are replayed and flushed only when syncing
@@ -4774,9 +4774,9 @@ def current_branch_name(cwd):
 
 
 def task_worktree_path(root, scope, tid, title):
-    """Canonical path for a task worktree under product .dev/worktrees/."""
+    """Canonical path for a task worktree under project .dev/worktrees/."""
     name = f"{int(tid)}-{slugify(title)}"
-    return os.path.join(product_root(root, scope), ".dev", "worktrees", name)
+    return os.path.join(project_root(root, scope), ".dev", "worktrees", name)
 
 
 def ff_task_branch(root, branch, start_ref):
@@ -5088,7 +5088,7 @@ def find_task_worktree_paths(root, scope, tid, branch):
                 if rp not in seen:
                     seen.add(rp)
                     found.append(path)
-    wt_dir = os.path.join(product_root(root, scope), ".dev", "worktrees")
+    wt_dir = os.path.join(project_root(root, scope), ".dev", "worktrees")
     if os.path.isdir(wt_dir):
         prefix = f"{int(tid)}-"
         tid_s = str(int(tid))
@@ -6240,7 +6240,7 @@ def sweep_worktree_husks(root, scope, cwd, actions):
     """Remove every no-.git dir under .dev/worktrees/ (any task id) whose
     files are all gitignored — what a tool such as Xcode writes back after
     the worktree was removed. Anything else is left and reported."""
-    wt_dir = os.path.join(product_root(root, scope), ".dev", "worktrees")
+    wt_dir = os.path.join(project_root(root, scope), ".dev", "worktrees")
     if not os.path.isdir(wt_dir):
         return
     for name in sorted(os.listdir(wt_dir)):
@@ -6373,7 +6373,7 @@ def cleanup_task_artifacts(root, scope, bw, meta, branch=None, *, verbose=True):
     for path in find_task_worktree_paths(root, scope, tid, branch):
         if path_is_inside(cwd, path):
             sys.exit(f"error: cwd is inside task worktree {path}; "
-                     "cd to the primary clone (or product dir) and re-run")
+                     "cd to the primary clone (or project dir) and re-run")
         if same_path(path, root):
             continue
         if same_path(path, os.path.join(root, board_worktree_rel(scope))):
@@ -6481,15 +6481,15 @@ def cmd_cleanup(args):
     cleanup_task_artifacts(root, scope, bw, meta, branch)
 
 
-def note_version_intent(intent, integration, product):
+def note_version_intent(intent, integration, project):
     """Post-land bump reminder. Silent when intent is missing or none."""
     intent = version_intent_bump(intent)
     if not intent:
         return
     print(f"note: Version intent is '{intent}' — apply one bump "
-          f"on '{integration}' when this set is done (per product "
+          f"on '{integration}' when this set is done (per project "
           f"versioning docs)")
-    print(f"  product: {shown_path(product)}")
+    print(f"  project: {shown_path(project)}")
 
 
 def cmd_land(args):
@@ -6506,8 +6506,8 @@ def cmd_land(args):
     integration after the merge and before cleanup deletes the branch —
     deleting it first would close them. Already-done is cleanup only.
     Does not approve the PR. Surfaces a non-none Version intent from the
-    PR body only — omitted or none stays silent; product version file
-    edits stay with the merger / product docs.
+    PR body only — omitted or none stays silent; project version file
+    edits stay with the merger / project docs.
     """
     root, scope, integration, bw = ctx()
     meta = find_task(bw, scope, args.id)
@@ -6566,7 +6566,7 @@ def cmd_land(args):
         cleanup_task_artifacts(root, scope, bw, meta, branch)
         meta = find_task(bw, scope, tid)
         note_version_intent(intent, integration,
-                            os.path.abspath(product_root(root, scope)))
+                            os.path.abspath(project_root(root, scope)))
         print(f"T{tid}: {land_outcome(meta)}")
         return
 
@@ -6690,7 +6690,7 @@ def cmd_land(args):
     cleanup_task_artifacts(root, scope, bw, meta, branch)
     meta = find_task(bw, scope, tid)
     note_version_intent(intent, integration,
-                        os.path.abspath(product_root(root, scope)))
+                        os.path.abspath(project_root(root, scope)))
     print(f"T{tid}: landed and {land_outcome(meta)}")
 
 
@@ -6884,7 +6884,7 @@ def cmd_claim(args):
     print(f"T{tid}: ready")
     print(f"  branch:  {branch}")
     print(f"  workdir: {shown_path(ready)}")
-    print(f"  product: {shown_path(product_root(ready, scope))}")
+    print(f"  project: {shown_path(project_root(ready, scope))}")
     print(f"  base:    {base}")
 
 
@@ -6898,9 +6898,9 @@ def path_is_tasks_dir(path):
 
 
 def path_under_task_worktrees(root, scope, path):
-    """True if path is under <product>/.dev/worktrees/ (claim policy)."""
+    """True if path is under <project>/.dev/worktrees/ (claim policy)."""
     wt_root = path_key(
-        os.path.join(product_root(root, scope), ".dev", "worktrees"))
+        os.path.join(project_root(root, scope), ".dev", "worktrees"))
     try:
         real = path_key(path)
     except OSError:
@@ -7021,7 +7021,7 @@ def cmd_diff(args):
 
     print(f"T{tid}: diff")
     print(f"  workdir: {shown_path(work)}")
-    print(f"  product: {shown_path(product_root(work, scope))}")
+    print(f"  project: {shown_path(project_root(work, scope))}")
     print(f"  branch:  {branch}")
     # Diff against what the PR is (or will be) based on: a stacked task
     # measured against integration shows its parent's files as its own.
@@ -8265,7 +8265,7 @@ def cmd_pr(args):
 
 
 def scope_path_is_in_scope(scope, path):
-    """Whether a repo-relative path is in this board's product scope."""
+    """Whether a repo-relative path is in this board's project scope."""
     norm = path.replace("\\", "/").lstrip("./")
     if scope in (".", ""):
         return True
@@ -8633,8 +8633,8 @@ def cmd_init(args):
         branch = git("rev-parse", "--abbrev-ref", "HEAD", cwd=root).stdout.strip()
     write_cache(root, scope, branch)
     # immediate local ignore, without dirtying any branch (.dev/ and TASKS.md
-    # match any depth — product-local paths are covered). Viewer ignore is
-    # path-anchored and omitted when <product>/board is already a directory.
+    # match any depth — project-local paths are covered). Viewer ignore is
+    # path-anchored and omitted when <project>/board is already a directory.
     dest = viewer_path(root, scope)
     ignore_lines = [".dev/", "TASKS.md"]
     if not os.path.isdir(dest):
@@ -12051,7 +12051,7 @@ def main():
     s.add_argument("--version-intent",
                    help="set the PR body's 'Version intent: …' line, on create "
                         "or re-ship (replaces a stale one; 'none' removes it). "
-                        "Agent only; omit when product does not version or "
+                        "Agent only; omit when project does not version or "
                         "the intent is unchanged")
     s.add_argument("--base",
                    help="PR base on create only (default: derived — the "
